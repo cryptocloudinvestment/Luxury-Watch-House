@@ -554,7 +554,8 @@ async function verifyBankReceiptImage(
   mimeType: string,
   base64Data: string,
 ): Promise<ReceiptScreeningResult> {
-  if (!process.env.GEMINI_API_KEY) {
+  if (!process.env.GEMINI_API_KEY?.trim()) {
+    console.error('Receipt verification unavailable: GEMINI_API_KEY is not configured.');
     throw new Error('Receipt verification service is temporarily unavailable.');
   }
 
