@@ -9,6 +9,7 @@ import { STUDIO_PREVIEW_PRODUCTS } from '../lib/catalogData';
 import { EXECUTIVE_SIGNATURE_PRODUCTS } from './executiveSignatureCatalog';
 import { LADIES_AFFORDABLE_PRODUCTS } from './ladiesCatalog';
 import { OWNER_AFFORDABLE_PRODUCTS, OWNER_SHOWCASE_VIDEOS } from './ownerAffordableCatalog';
+import { mergeProductImages } from './catalogImages';
 
 export {
   EXECUTIVE_SIGNATURE_PRODUCTS,
@@ -41,7 +42,11 @@ export function mergeCatalogWithFirestore(firestoreDocs: ProductRecord[]): Produ
     byId.set(item.id, item);
   }
   for (const doc of firestoreDocs) {
-    byId.set(doc.id, doc);
+    const defaultProduct = byId.get(doc.id);
+    byId.set(doc.id, {
+      ...doc,
+      images: mergeProductImages(doc.images, defaultProduct?.images),
+    });
   }
   return Array.from(byId.values());
 }
