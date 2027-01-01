@@ -1,0 +1,659 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ========= Global Hardened Primitives =========
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedEmail() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isBootstrapAdmin() {
+      return isSignedIn() && request.auth.token.email == 'convickystore9@gmail.com';
+    }
+
+    function isAdmin() {
+      return isBootstrapAdmin() || (
+        isVerifiedEmail() &&
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidStr(val, maxLen) {
+      return val is string && val.size() <= maxLen;
+    }
+
+    function isNonEmptyStr(val, maxLen) {
+      return val is string && val.size() >= 1 && val.size() <= maxLen;
+    }
+
+    function isValidSlug(val) {
+      return val is string && val.size() >= 1 && val.size() <= 80 && val.matches('^[a-z0-9\\-]+$');
+    }
+
+    function isValidCurrency(val) {
+      return val in ['NGN'];
+    }
+
+    function isValidOrderStatus(val) {
+      return val in ['pending_review', 'approved', 'rejected', 'processing', 'dispatched', 'delivered'];
+    }
+
+    function isValidPaymentStatus(val) {
+      return val in [
+        'awaiting_payment',
+        'payment_evidence_submitted',
+        'payment_under_review',
+        'payment_confirmed',
+        'payment_rejected',
+        'refund_pending',
+        'refunded',
+        'awaiting_payment_integration',
+        'pending_verification'
+      ];
+    }
+
+    function isValidPriceStatus(val) {
+      return val in ['approved', 'draft_pending_approval', 'rejected', 'missing_price'];
+    }
+
+    function isValidReceiptImageUrl(val) {
+      return val is string &&
+        val.size() >= 15 &&
+        val.size() <= 500 &&
+        val.matches('^/uploads/evidence/[a-zA-Z0-9._\\-]{8,120}\\.(jpg|jpeg|png|webp)$');
+    }
+
+    function isValidDeviceInfo(data) {
+      return data is map &&
+        data.keys().hasAll(['deviceCategory', 'browserCategory', 'osCategory', 'screenSize', 'userAgentShort']) &&
+        data.keys().hasOnly(['deviceCategory', 'browserCategory', 'osCategory', 'screenSize', 'userAgentShort']) &&
+        data.deviceCategory in ['Mobile', 'Tablet', 'Desktop'] &&
+        isValidStr(data.browserCategory, 40) &&
+        isValidStr(data.osCategory, 40) &&
+        isValidStr(data.screenSize, 32) &&
+        isValidStr(data.userAgentShort, 180);
+    }
+
+    // ========= Validation Blueprints =========
+    function isValidAdminUser(data) {
+      return data.keys().hasAll(['email', 'displayName', 'role', 'createdAt']) &&
+        data.keys().hasOnly(['email', 'displayName', 'role', 'createdAt']) &&
+        isNonEmptyStr(data.email, 160) &&
+        data.email == request.auth.token.email &&
+        isNonEmptyStr(data.displayName, 120) &&
+        data.role == 'admin' &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidBrand(data) {
+      return data.keys().hasAll(['name', 'slug', 'origin', 'description', 'featured', 'sortOrder', 'active', 'updatedAt']) &&
+        data.keys().hasOnly(['name', 'slug', 'origin', 'description', 'collections', 'featured', 'sortOrder', 'active', 'updatedAt']) &&
+        isNonEmptyStr(data.name, 80) &&
+        isValidSlug(data.slug) &&
+        isValidStr(data.origin, 80) &&
+        isValidStr(data.description, 400) &&
+        (!('collections' in data) || (
+          data.collections is list && data.collections.size() <= 20 &&
+          (data.collections.size() == 0 || data.collections[0] is string)
+        )) &&
+        data.featured is bool &&
+        data.sortOrder is number && data.sortOrder >= 0 && data.sortOrder <= 10000 &&
+        data.active is bool &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidCategory(data) {
+      return data.keys().hasAll(['name', 'slug', 'description', 'imageUrl', 'sortOrder', 'active', 'updatedAt']) &&
+        data.keys().hasOnly(['name', 'slug', 'description', 'imageUrl', 'sortOrder', 'active', 'updatedAt']) &&
+        isNonEmptyStr(data.name, 80) &&
+        isValidSlug(data.slug) &&
+        isValidStr(data.description, 400) &&
+        isValidStr(data.imageUrl, 500) &&
+        data.sortOrder is number && data.sortOrder >= 0 && data.sortOrder <= 10000 &&
+        data.active is bool &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidProduct(data) {
+      return data.keys().hasAll([
+          'brandId', 'brandName', 'name', 'model', 'referenceNumber', 'description',
+          'categoryIds', 'images', 'caseMaterial', 'caseDiameter', 'movementType',
+          'waterResistance', 'braceletDetails', 'availableColors', 'condition',
+          'price', 'currency', 'stockQuantity', 'availability', 'warrantyInfo',
+          'authenticityInfo', 'deliveryInfo', 'featured', 'published', 'archived',
+          'isStudioPreview', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'brandId', 'brandName', 'name', 'model', 'collectionName', 'referenceNumber', 'description',
+          'categoryIds', 'images', 'caseMaterial', 'caseDiameter', 'dialColor', 'movementType',
+          'waterResistance', 'braceletDetails', 'availableColors', 'condition',
+          'price', 'currency', 'stockQuantity', 'availability', 'warrantyInfo',
+          'authenticityInfo', 'deliveryInfo', 'featured', 'published', 'archived',
+          'isStudioPreview', 'priceVerificationStatus', 'sourceCurrency', 'sourcePrice',
+          'sourceExchangeRate', 'sourceName', 'researchDate', 'imageNeedsVerification',
+          'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.brandId) &&
+        isNonEmptyStr(data.brandName, 80) &&
+        isNonEmptyStr(data.name, 140) &&
+        isValidStr(data.model, 120) &&
+        (!('collectionName' in data) || isValidStr(data.collectionName, 120)) &&
+        isValidStr(data.referenceNumber, 80) &&
+        isValidStr(data.description, 3000) &&
+        data.categoryIds is list && data.categoryIds.size() <= 8 &&
+        (data.categoryIds.size() == 0 || data.categoryIds[0] is string) &&
+        data.images is list && data.images.size() <= 10 &&
+        (data.images.size() == 0 || data.images[0] is map) &&
+        isValidStr(data.caseMaterial, 80) &&
+        isValidStr(data.caseDiameter, 40) &&
+        (!('dialColor' in data) || isValidStr(data.dialColor, 80)) &&
+        isValidStr(data.movementType, 100) &&
+        isValidStr(data.waterResistance, 60) &&
+        isValidStr(data.braceletDetails, 180) &&
+        data.availableColors is list && data.availableColors.size() <= 10 &&
+        (data.availableColors.size() == 0 || data.availableColors[0] is string) &&
+        data.condition in ['New', 'Unworn', 'Pre-Owned', 'Exhibition'] &&
+        data.price is number && data.price >= 0 && data.price <= 5000000000 &&
+        isValidCurrency(data.currency) &&
+        data.stockQuantity is number && data.stockQuantity >= 0 && data.stockQuantity <= 100000 &&
+        data.availability in ['in_stock', 'low_stock', 'reserved', 'out_of_stock', 'by_request'] &&
+        isValidStr(data.warrantyInfo, 600) &&
+        isValidStr(data.authenticityInfo, 600) &&
+        isValidStr(data.deliveryInfo, 600) &&
+        data.featured is bool &&
+        data.published is bool &&
+        data.archived is bool &&
+        data.isStudioPreview is bool &&
+        (!('priceVerificationStatus' in data) || isValidPriceStatus(data.priceVerificationStatus)) &&
+        (!('sourceCurrency' in data) || isValidStr(data.sourceCurrency, 10)) &&
+        (!('sourcePrice' in data) || (data.sourcePrice is number && data.sourcePrice >= 0 && data.sourcePrice <= 100000000)) &&
+        (!('sourceExchangeRate' in data) || (data.sourceExchangeRate is number && data.sourceExchangeRate >= 0 && data.sourceExchangeRate <= 100000)) &&
+        (!('sourceName' in data) || isValidStr(data.sourceName, 200)) &&
+        (!('researchDate' in data) || isValidStr(data.researchDate, 40)) &&
+        (!('imageNeedsVerification' in data) || data.imageNeedsVerification is bool) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidOrder(data) {
+      return data.keys().hasAll([
+          'orderReference', 'idempotencyKey', 'customerName', 'customerEmail', 'customerPhone',
+          'deliveryAddress', 'deliveryCity', 'deliveryState', 'deliveryCountry', 'deliveryMethod',
+          'customerNotes', 'items', 'currency', 'subtotal', 'deliveryFee', 'total',
+          'status', 'paymentStatus', 'internalNotes', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'orderReference', 'idempotencyKey', 'customerName', 'customerEmail', 'customerPhone',
+          'deliveryAddress', 'deliveryCity', 'deliveryState', 'deliveryCountry', 'deliveryMethod',
+          'customerNotes', 'items', 'currency', 'subtotal', 'deliveryFee', 'total',
+          'status', 'paymentStatus', 'paymentMethod', 'paymentNotes', 'paymentVerifiedAt',
+          'evidenceUrl', 'senderName', 'transferNote', 'deviceInfo', 'internalNotes',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.orderReference is string &&
+        data.orderReference.size() <= 40 &&
+        data.orderReference.matches('^MVWC-[0-9]{8}-[A-Z0-9]{5}$') &&
+        isValidId(data.idempotencyKey) &&
+        isNonEmptyStr(data.customerName, 120) &&
+        isNonEmptyStr(data.customerEmail, 160) &&
+        isNonEmptyStr(data.customerPhone, 40) &&
+        isNonEmptyStr(data.deliveryAddress, 400) &&
+        isNonEmptyStr(data.deliveryCity, 100) &&
+        isValidStr(data.deliveryState, 100) &&
+        isNonEmptyStr(data.deliveryCountry, 100) &&
+        isNonEmptyStr(data.deliveryMethod, 100) &&
+        isValidStr(data.customerNotes, 600) &&
+        data.items is list && data.items.size() >= 1 && data.items.size() <= 20 &&
+        data.items[0] is map &&
+        isValidCurrency(data.currency) &&
+        data.subtotal is number && data.subtotal >= 0 && data.subtotal <= 100000000000 &&
+        data.deliveryFee is number && data.deliveryFee >= 0 && data.deliveryFee <= 100000000 &&
+        data.total is number && data.total >= 0 && data.total <= 100100000000 &&
+        isValidOrderStatus(data.status) &&
+        isValidPaymentStatus(data.paymentStatus) &&
+        (!('paymentMethod' in data) || data.paymentMethod in ['bank_transfer']) &&
+        (!('paymentNotes' in data) || isValidStr(data.paymentNotes, 1000)) &&
+        (!('paymentVerifiedAt' in data) || isValidStr(data.paymentVerifiedAt, 60)) &&
+        (!('evidenceUrl' in data) || isValidStr(data.evidenceUrl, 500)) &&
+        (!('senderName' in data) || isValidStr(data.senderName, 120)) &&
+        (!('transferNote' in data) || isValidStr(data.transferNote, 400)) &&
+        (!('deviceInfo' in data) || isValidDeviceInfo(data.deviceInfo)) &&
+        isValidStr(data.internalNotes, 1500) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidPaymentSubmission(data) {
+      return data.keys().hasAll([
+          'orderReference', 'idempotencyKey', 'paymentMethod', 'amount', 'currency',
+          'senderName', 'transferNote', 'evidenceUrl', 'status', 'adminNotes',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'orderReference', 'idempotencyKey', 'paymentMethod', 'amount', 'currency',
+          'senderName', 'transferNote', 'evidenceUrl', 'deviceInfo', 'status', 'adminNotes',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.orderReference is string &&
+        data.orderReference.size() <= 40 &&
+        data.orderReference.matches('^MVWC-[0-9]{8}-[A-Z0-9]{5}$') &&
+        isValidId(data.idempotencyKey) &&
+        data.paymentMethod == 'bank_transfer' &&
+        data.amount is number && data.amount > 0 && data.amount <= 100100000000 &&
+        isValidCurrency(data.currency) &&
+        isNonEmptyStr(data.senderName, 120) &&
+        isValidStr(data.transferNote, 400) &&
+        isValidStr(data.evidenceUrl, 500) &&
+        (!('deviceInfo' in data) || isValidDeviceInfo(data.deviceInfo)) &&
+        isValidPaymentStatus(data.status) &&
+        data.adminNotes is string && data.adminNotes.size() <= 1000 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidOrderStatusPublic(data, orderRef) {
+      return data.keys().hasAll([
+          'orderReference', 'status', 'paymentStatus', 'total', 'currency',
+          'evidenceUrl', 'items', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'orderReference', 'status', 'paymentStatus', 'total', 'currency',
+          'evidenceUrl', 'items', 'updatedAt'
+        ]) &&
+        data.orderReference == orderRef &&
+        data.orderReference is string &&
+        data.orderReference.size() <= 40 &&
+        data.orderReference.matches('^MVWC-[0-9]{8}-[A-Z0-9]{5}$') &&
+        isValidOrderStatus(data.status) &&
+        isValidPaymentStatus(data.paymentStatus) &&
+        data.total is number && data.total >= 0 && data.total <= 100100000000 &&
+        isValidCurrency(data.currency) &&
+        isValidStr(data.evidenceUrl, 500) &&
+        data.items is list && data.items.size() >= 1 && data.items.size() <= 20 &&
+        data.items[0] is map &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidOrderHistory(data, orderId) {
+      return data.keys().hasAll(['orderId', 'fromStatus', 'toStatus', 'note', 'actorEmail', 'createdAt']) &&
+        data.keys().hasOnly(['orderId', 'fromStatus', 'toStatus', 'note', 'actorEmail', 'createdAt']) &&
+        data.orderId == orderId &&
+        isValidStr(data.fromStatus, 40) &&
+        isValidOrderStatus(data.toStatus) &&
+        isValidStr(data.note, 600) &&
+        isNonEmptyStr(data.actorEmail, 160) &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidFinanceEntry(data) {
+      return data.keys().hasAll([
+          'type', 'category', 'amount', 'currency', 'description',
+          'entryDate', 'orderReference', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'type', 'category', 'amount', 'currency', 'description',
+          'entryDate', 'orderReference', 'createdAt', 'updatedAt'
+        ]) &&
+        data.type in ['inflow', 'outflow'] &&
+        isNonEmptyStr(data.category, 60) &&
+        data.amount is number && data.amount > 0 && data.amount <= 100000000000 &&
+        isValidCurrency(data.currency) &&
+        isValidStr(data.description, 240) &&
+        data.entryDate is string &&
+        data.entryDate.size() == 10 &&
+        data.entryDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$') &&
+        isValidStr(data.orderReference, 40) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidAnalyticsEvent(data) {
+      return data.keys().hasAll([
+          'sessionId', 'eventType', 'pagePath', 'productId', 'productName',
+          'searchQuery', 'deviceCategory', 'browserCategory', 'osCategory', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'sessionId', 'eventType', 'pagePath', 'productId', 'productName',
+          'searchQuery', 'deviceCategory', 'browserCategory', 'osCategory', 'createdAt'
+        ]) &&
+        isValidId(data.sessionId) &&
+        data.eventType in ['page_view', 'product_view', 'add_to_cart', 'checkout_start', 'order_submitted', 'search'] &&
+        isValidStr(data.pagePath, 160) &&
+        isValidStr(data.productId, 128) &&
+        isValidStr(data.productName, 140) &&
+        isValidStr(data.searchQuery, 120) &&
+        data.deviceCategory in ['Mobile', 'Tablet', 'Desktop'] &&
+        isValidStr(data.browserCategory, 40) &&
+        isValidStr(data.osCategory, 40) &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidVisitorDevice(data) {
+      return data.keys().hasAll([
+          'deviceId', 'deviceCategory', 'deviceLabel', 'browserCategory',
+          'osCategory', 'screenSize', 'lastPage', 'visitCount', 'firstSeenAt', 'lastSeenAt'
+        ]) &&
+        data.keys().hasOnly([
+          'deviceId', 'deviceCategory', 'deviceLabel', 'browserCategory',
+          'osCategory', 'screenSize', 'lastPage', 'visitCount', 'firstSeenAt', 'lastSeenAt'
+        ]) &&
+        isValidId(data.deviceId) &&
+        data.deviceCategory in ['Mobile', 'Tablet', 'Desktop'] &&
+        isValidStr(data.deviceLabel, 100) &&
+        isValidStr(data.browserCategory, 40) &&
+        isValidStr(data.osCategory, 40) &&
+        isValidStr(data.screenSize, 32) &&
+        isValidStr(data.lastPage, 160) &&
+        data.visitCount is int && data.visitCount >= 1 && data.visitCount <= 1000000 &&
+        data.firstSeenAt is timestamp &&
+        data.lastSeenAt is timestamp;
+    }
+
+    function isValidSettings(data) {
+      return data.keys().hasAll([
+          'businessName', 'shortName', 'tagline', 'heroHeadline', 'heroSubtitle',
+          'promoBanner', 'promoBannerEnabled', 'aboutHeading', 'aboutBody',
+          'contactEmail', 'contactPhone', 'whatsappNumber', 'showroomLocation',
+          'businessHours', 'defaultCurrency', 'supportedCurrencies', 'deliveryInfo',
+          'shippingOptions', 'privacyNotice', 'paymentNotice', 'introAnimationEnabled', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'businessName', 'shortName', 'tagline', 'heroHeadline', 'heroSubtitle',
+          'promoBanner', 'promoBannerEnabled', 'aboutHeading', 'aboutBody',
+          'contactEmail', 'contactPhone', 'whatsappNumber', 'showroomLocation',
+          'businessHours', 'defaultCurrency', 'supportedCurrencies', 'deliveryInfo',
+          'shippingOptions', 'privacyNotice', 'paymentNotice', 'introAnimationEnabled',
+          'bankTransferEnabled', 'bankAccountNumber', 'bankAccountName', 'bankName',
+          'bankNameVerified', 'paymentInstructions', 'evidenceUploadEnabled', 'updatedAt'
+        ]) &&
+        isNonEmptyStr(data.businessName, 120) &&
+        isNonEmptyStr(data.shortName, 20) &&
+        isValidStr(data.tagline, 140) &&
+        isValidStr(data.heroHeadline, 120) &&
+        isValidStr(data.heroSubtitle, 400) &&
+        isValidStr(data.promoBanner, 220) &&
+        data.promoBannerEnabled is bool &&
+        isValidStr(data.aboutHeading, 140) &&
+        isValidStr(data.aboutBody, 2000) &&
+        isValidStr(data.contactEmail, 160) &&
+        isValidStr(data.contactPhone, 40) &&
+        isValidStr(data.whatsappNumber, 40) &&
+        isValidStr(data.showroomLocation, 200) &&
+        isValidStr(data.businessHours, 160) &&
+        isValidCurrency(data.defaultCurrency) &&
+        data.supportedCurrencies is list && data.supportedCurrencies.size() >= 1 && data.supportedCurrencies.size() <= 4 &&
+        data.supportedCurrencies.hasOnly(['NGN']) &&
+        isValidStr(data.deliveryInfo, 800) &&
+        data.shippingOptions is list && data.shippingOptions.size() <= 10 &&
+        (data.shippingOptions.size() == 0 || data.shippingOptions[0] is map) &&
+        isValidStr(data.privacyNotice, 1500) &&
+        isValidStr(data.paymentNotice, 500) &&
+        data.introAnimationEnabled is bool &&
+        (!('bankTransferEnabled' in data) || data.bankTransferEnabled is bool) &&
+        (!('bankAccountNumber' in data) || isValidStr(data.bankAccountNumber, 30)) &&
+        (!('bankAccountName' in data) || isValidStr(data.bankAccountName, 120)) &&
+        (!('bankName' in data) || isValidStr(data.bankName, 120)) &&
+        (!('bankNameVerified' in data) || data.bankNameVerified is bool) &&
+        (!('paymentInstructions' in data) || isValidStr(data.paymentInstructions, 800)) &&
+        (!('evidenceUploadEnabled' in data) || data.evidenceUploadEnabled is bool) &&
+        data.updatedAt is timestamp;
+    }
+
+    // ========= Connection Health Check =========
+    match /test/connection {
+      allow get: if true;
+      allow write: if false;
+    }
+
+    // ========= Admins Collection =========
+    match /admins/{uid} {
+      allow get: if isValidId(uid) && (isAdmin() || (isSignedIn() && request.auth.uid == uid));
+      allow list: if isAdmin();
+      allow create: if isValidId(uid) && isBootstrapAdmin() && request.auth.uid == uid &&
+        isValidAdminUser(incoming()) && incoming().createdAt == request.time;
+      allow update, delete: if false;
+    }
+
+    // ========= Brands Collection =========
+    match /brands/{brandId} {
+      allow get: if isValidId(brandId);
+      allow list: if true;
+      allow create: if isAdmin() && isValidId(brandId) && isValidBrand(incoming()) && incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(brandId) && isValidBrand(incoming()) &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'slug', 'origin', 'description', 'collections', 'featured', 'sortOrder', 'active', 'updatedAt'
+        ]) &&
+        incoming().updatedAt == request.time;
+      allow delete: if isAdmin() && isValidId(brandId);
+    }
+
+    // ========= Categories Collection =========
+    match /categories/{categoryId} {
+      allow get: if isValidId(categoryId);
+      allow list: if true;
+      allow create: if isAdmin() && isValidId(categoryId) && isValidCategory(incoming()) && incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(categoryId) && isValidCategory(incoming()) &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['name', 'slug', 'description', 'imageUrl', 'sortOrder', 'active', 'updatedAt']) &&
+        incoming().updatedAt == request.time;
+      allow delete: if isAdmin() && isValidId(categoryId);
+    }
+
+    // ========= Products Collection =========
+    match /products/{productId} {
+      allow get: if isValidId(productId) && (
+        (existing().published == true && existing().archived == false) || isAdmin()
+      );
+      allow list: if (resource.data.published == true && resource.data.archived == false) || isAdmin();
+      allow create: if isAdmin() && isValidId(productId) && isValidProduct(incoming()) &&
+        incoming().createdAt == request.time && incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(productId) && isValidProduct(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'brandId', 'brandName', 'name', 'model', 'collectionName', 'referenceNumber', 'description',
+          'categoryIds', 'images', 'caseMaterial', 'caseDiameter', 'dialColor', 'movementType',
+          'waterResistance', 'braceletDetails', 'availableColors', 'condition',
+          'price', 'currency', 'stockQuantity', 'availability', 'warrantyInfo',
+          'authenticityInfo', 'deliveryInfo', 'featured', 'published', 'archived',
+          'isStudioPreview', 'priceVerificationStatus', 'sourceCurrency', 'sourcePrice',
+          'sourceExchangeRate', 'sourceName', 'researchDate', 'imageNeedsVerification',
+          'updatedAt'
+        ]) &&
+        incoming().updatedAt == request.time;
+      allow delete: if isAdmin() && isValidId(productId);
+    }
+
+    // ========= Orders Collection (PII Strictly Isolated to Admin) =========
+    match /orders/{orderId} {
+      allow get: if isValidId(orderId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(orderId) && isValidOrder(incoming()) &&
+        incoming().status == 'pending_review' &&
+        incoming().paymentStatus == 'payment_evidence_submitted' &&
+        isValidReceiptImageUrl(incoming().evidenceUrl) &&
+        incoming().internalNotes == '' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(orderId) && isValidOrder(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().orderReference == existing().orderReference &&
+        incoming().idempotencyKey == existing().idempotencyKey &&
+        incoming().items == existing().items &&
+        incoming().subtotal == existing().subtotal &&
+        incoming().deliveryFee == existing().deliveryFee &&
+        incoming().total == existing().total &&
+        incoming().currency == existing().currency &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'status', 'paymentStatus', 'paymentMethod', 'paymentNotes',
+          'paymentVerifiedAt', 'evidenceUrl', 'internalNotes', 'updatedAt'
+        ]) &&
+        incoming().updatedAt == request.time;
+      allow delete: if isAdmin() && isValidId(orderId);
+
+      // Immutable Status History Subcollection
+      match /history/{historyId} {
+        allow get: if isValidId(orderId) && isValidId(historyId) && isAdmin();
+        allow list: if isValidId(orderId) && isAdmin();
+        allow create: if isAdmin() && isValidId(orderId) && isValidId(historyId) &&
+          exists(/databases/$(database)/documents/orders/$(orderId)) &&
+          isValidOrderHistory(incoming(), orderId) &&
+          incoming().createdAt == request.time;
+        allow update, delete: if false;
+      }
+    }
+
+    // ========= Payment Evidence Submissions (Admin Read Only) =========
+    match /payment_submissions/{submissionId} {
+      allow get: if isValidId(submissionId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(submissionId) && isValidPaymentSubmission(incoming()) &&
+        incoming().status == 'payment_evidence_submitted' &&
+        isValidReceiptImageUrl(incoming().evidenceUrl) &&
+        incoming().adminNotes == '' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(submissionId) && isValidPaymentSubmission(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().orderReference == existing().orderReference &&
+        incoming().idempotencyKey == existing().idempotencyKey &&
+        incoming().amount == existing().amount &&
+        incoming().currency == existing().currency &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'adminNotes', 'updatedAt']) &&
+        incoming().updatedAt == request.time;
+      allow delete: if isAdmin() && isValidId(submissionId);
+    }
+
+    // ========= Public Order Approval Status (Zero PII, Exact Reference Only) =========
+    match /order_status/{orderRef} {
+      allow get: if isValidId(orderRef) && orderRef.matches('^MVWC-[0-9]{8}-[A-Z0-9]{5}$');
+      allow list: if isAdmin();
+      allow create: if (
+          isAdmin() &&
+          isValidId(orderRef) &&
+          isValidOrderStatusPublic(incoming(), orderRef) &&
+          incoming().updatedAt == request.time
+        ) || (
+          isValidId(orderRef) &&
+          orderRef.matches('^MVWC-[0-9]{8}-[A-Z0-9]{5}$') &&
+          isValidOrderStatusPublic(incoming(), orderRef) &&
+          incoming().status == 'pending_review' &&
+          incoming().paymentStatus == 'payment_evidence_submitted' &&
+          isValidReceiptImageUrl(incoming().evidenceUrl) &&
+          incoming().updatedAt == request.time
+        );
+      allow update: if (
+          isAdmin() &&
+          isValidId(orderRef) &&
+          isValidOrderStatusPublic(incoming(), orderRef) &&
+          incoming().orderReference == existing().orderReference &&
+          incoming().updatedAt == request.time
+        ) || (
+          isValidId(orderRef) &&
+          orderRef.matches('^MVWC-[0-9]{8}-[A-Z0-9]{5}$') &&
+          isValidOrderStatusPublic(incoming(), orderRef) &&
+          existing().paymentStatus == 'awaiting_payment' &&
+          incoming().paymentStatus == 'payment_evidence_submitted' &&
+          incoming().status == existing().status &&
+          incoming().orderReference == existing().orderReference &&
+          incoming().total == existing().total &&
+          incoming().currency == existing().currency &&
+          incoming().items == existing().items &&
+          isValidReceiptImageUrl(incoming().evidenceUrl) &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['paymentStatus', 'evidenceUrl', 'updatedAt']) &&
+          incoming().updatedAt == request.time
+        );
+      allow delete: if isAdmin() && isValidId(orderRef);
+    }
+
+    // ========= Admin-Only Cash Flow & Revenue Ledger =========
+    match /finance_entries/{entryId} {
+      allow get: if isValidId(entryId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isAdmin() && isValidId(entryId) && isValidFinanceEntry(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(entryId) && isValidFinanceEntry(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'type', 'category', 'amount', 'currency', 'description',
+          'entryDate', 'orderReference', 'updatedAt'
+        ]) &&
+        incoming().updatedAt == request.time;
+      allow delete: if isAdmin() && isValidId(entryId);
+    }
+
+    // ========= Privacy-Conscious Analytics Events =========
+    match /analytics_events/{eventId} {
+      allow get: if isValidId(eventId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(eventId) && isValidAnalyticsEvent(incoming()) &&
+        incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isAdmin() && isValidId(eventId);
+    }
+
+    // ========= Deduplicated Unique Visitor Devices (Admin Read Only) =========
+    match /visitor_devices/{deviceId} {
+      allow get: if isValidId(deviceId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(deviceId) &&
+        isValidVisitorDevice(incoming()) &&
+        incoming().deviceId == deviceId &&
+        incoming().visitCount == 1 &&
+        incoming().firstSeenAt == request.time &&
+        incoming().lastSeenAt == request.time;
+      allow update: if isValidId(deviceId) &&
+        isValidVisitorDevice(incoming()) &&
+        incoming().deviceId == existing().deviceId &&
+        incoming().firstSeenAt == existing().firstSeenAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'deviceLabel', 'browserCategory', 'osCategory', 'screenSize',
+          'lastPage', 'visitCount', 'lastSeenAt'
+        ]) &&
+        incoming().visitCount >= existing().visitCount &&
+        incoming().visitCount <= existing().visitCount + 1 &&
+        incoming().lastSeenAt == request.time;
+      allow delete: if isAdmin() && isValidId(deviceId);
+    }
+
+    // ========= Website Settings =========
+    match /settings/{settingId} {
+      allow get: if isValidId(settingId) && (settingId == 'public' || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isAdmin() && isValidId(settingId) && isValidSettings(incoming()) &&
+        incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(settingId) && isValidSettings(incoming()) &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'businessName', 'shortName', 'tagline', 'heroHeadline', 'heroSubtitle',
+          'promoBanner', 'promoBannerEnabled', 'aboutHeading', 'aboutBody',
+          'contactEmail', 'contactPhone', 'whatsappNumber', 'showroomLocation',
+          'businessHours', 'defaultCurrency', 'supportedCurrencies', 'deliveryInfo',
+          'shippingOptions', 'privacyNotice', 'paymentNotice', 'introAnimationEnabled',
+          'bankTransferEnabled', 'bankAccountNumber', 'bankAccountName', 'bankName',
+          'bankNameVerified', 'paymentInstructions', 'evidenceUploadEnabled', 'updatedAt'
+        ]) &&
+        incoming().updatedAt == request.time;
+      allow delete: if isAdmin() && isValidId(settingId);
+    }
+  }
+}

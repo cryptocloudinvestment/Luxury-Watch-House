@@ -1,0 +1,374 @@
+{
+  "entities": {
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Authorised administrator record granting dashboard access.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "maxLength": 160 },
+        "displayName": { "type": "string", "maxLength": 120 },
+        "role": { "type": "string", "enum": ["admin"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["email", "displayName", "role", "createdAt"]
+    },
+    "Brand": {
+      "title": "Brand",
+      "description": "International luxury watch brand catalogue category.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "maxLength": 80 },
+        "slug": { "type": "string", "maxLength": 80, "pattern": "^[a-z0-9\\-]+$" },
+        "origin": { "type": "string", "maxLength": 80 },
+        "description": { "type": "string", "maxLength": 400 },
+        "collections": { "type": "array" },
+        "featured": { "type": "boolean" },
+        "sortOrder": { "type": "number" },
+        "active": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "slug", "origin", "description", "featured", "sortOrder", "active", "updatedAt"]
+    },
+    "Category": {
+      "title": "Category",
+      "description": "Featured collection category for luxury watches.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "maxLength": 80 },
+        "slug": { "type": "string", "maxLength": 80, "pattern": "^[a-z0-9\\-]+$" },
+        "description": { "type": "string", "maxLength": 400 },
+        "imageUrl": { "type": "string", "maxLength": 500 },
+        "sortOrder": { "type": "number" },
+        "active": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "slug", "description", "imageUrl", "sortOrder", "active", "updatedAt"]
+    },
+    "Product": {
+      "title": "Product",
+      "description": "Watch inventory listing and draft researched catalog records managed by the administrator.",
+      "type": "object",
+      "properties": {
+        "brandId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "brandName": { "type": "string", "maxLength": 80 },
+        "name": { "type": "string", "maxLength": 140 },
+        "model": { "type": "string", "maxLength": 120 },
+        "collectionName": { "type": "string", "maxLength": 120 },
+        "referenceNumber": { "type": "string", "maxLength": 80 },
+        "description": { "type": "string", "maxLength": 3000 },
+        "categoryIds": { "type": "array" },
+        "images": { "type": "array" },
+        "caseMaterial": { "type": "string", "maxLength": 80 },
+        "caseDiameter": { "type": "string", "maxLength": 40 },
+        "dialColor": { "type": "string", "maxLength": 80 },
+        "movementType": { "type": "string", "maxLength": 100 },
+        "waterResistance": { "type": "string", "maxLength": 60 },
+        "braceletDetails": { "type": "string", "maxLength": 180 },
+        "availableColors": { "type": "array" },
+        "condition": { "type": "string", "enum": ["New", "Unworn", "Pre-Owned", "Exhibition"] },
+        "price": { "type": "number" },
+        "currency": { "type": "string", "enum": ["NGN"] },
+        "stockQuantity": { "type": "number" },
+        "availability": { "type": "string", "enum": ["in_stock", "low_stock", "reserved", "out_of_stock", "by_request"] },
+        "warrantyInfo": { "type": "string", "maxLength": 600 },
+        "authenticityInfo": { "type": "string", "maxLength": 600 },
+        "deliveryInfo": { "type": "string", "maxLength": 600 },
+        "featured": { "type": "boolean" },
+        "published": { "type": "boolean" },
+        "archived": { "type": "boolean" },
+        "isStudioPreview": { "type": "boolean" },
+        "priceVerificationStatus": { "type": "string", "enum": ["approved", "draft_pending_approval", "rejected", "missing_price"] },
+        "sourceCurrency": { "type": "string", "maxLength": 10 },
+        "sourcePrice": { "type": "number" },
+        "sourceExchangeRate": { "type": "number" },
+        "sourceName": { "type": "string", "maxLength": 200 },
+        "researchDate": { "type": "string", "maxLength": 40 },
+        "imageNeedsVerification": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "brandId", "brandName", "name", "model", "referenceNumber", "description",
+        "categoryIds", "images", "caseMaterial", "caseDiameter", "movementType",
+        "waterResistance", "braceletDetails", "availableColors", "condition",
+        "price", "currency", "stockQuantity", "availability", "warrantyInfo",
+        "authenticityInfo", "deliveryInfo", "featured", "published", "archived",
+        "isStudioPreview", "createdAt", "updatedAt"
+      ]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "Guest customer order awaiting independent Nigerian bank transfer verification.",
+      "type": "object",
+      "properties": {
+        "orderReference": { "type": "string", "maxLength": 40, "pattern": "^MVWC-[0-9]{8}-[A-Z0-9]{5}$" },
+        "idempotencyKey": { "type": "string", "maxLength": 120, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "customerName": { "type": "string", "maxLength": 120 },
+        "customerEmail": { "type": "string", "maxLength": 160 },
+        "customerPhone": { "type": "string", "maxLength": 40 },
+        "deliveryAddress": { "type": "string", "maxLength": 400 },
+        "deliveryCity": { "type": "string", "maxLength": 100 },
+        "deliveryState": { "type": "string", "maxLength": 100 },
+        "deliveryCountry": { "type": "string", "maxLength": 100 },
+        "deliveryMethod": { "type": "string", "maxLength": 100 },
+        "customerNotes": { "type": "string", "maxLength": 600 },
+        "items": { "type": "array" },
+        "currency": { "type": "string", "enum": ["NGN"] },
+        "subtotal": { "type": "number" },
+        "deliveryFee": { "type": "number" },
+        "total": { "type": "number" },
+        "status": { "type": "string", "enum": ["pending_review", "approved", "rejected", "processing", "dispatched", "delivered"] },
+        "paymentStatus": {
+          "type": "string",
+          "enum": [
+            "awaiting_payment", "payment_evidence_submitted", "payment_under_review",
+            "payment_confirmed", "payment_rejected", "refund_pending", "refunded",
+            "awaiting_payment_integration", "pending_verification"
+          ]
+        },
+        "paymentMethod": { "type": "string", "enum": ["bank_transfer"] },
+        "paymentNotes": { "type": "string", "maxLength": 1000 },
+        "paymentVerifiedAt": { "type": "string", "maxLength": 60 },
+        "evidenceUrl": { "type": "string", "maxLength": 500, "pattern": "^/uploads/evidence/[a-zA-Z0-9._\\-]{8,120}\\.(jpg|jpeg|png|webp)$" },
+        "senderName": { "type": "string", "maxLength": 120 },
+        "transferNote": { "type": "string", "maxLength": 400 },
+        "deviceInfo": { "type": "object" },
+        "internalNotes": { "type": "string", "maxLength": 1500 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "orderReference", "idempotencyKey", "customerName", "customerEmail", "customerPhone",
+        "deliveryAddress", "deliveryCity", "deliveryState", "deliveryCountry", "deliveryMethod",
+        "customerNotes", "items", "currency", "subtotal", "deliveryFee", "total",
+        "status", "paymentStatus", "internalNotes", "createdAt", "updatedAt"
+      ]
+    },
+    "PaymentSubmission": {
+      "title": "PaymentSubmission",
+      "description": "Customer-submitted bank transfer evidence awaiting administrator verification.",
+      "type": "object",
+      "properties": {
+        "orderReference": { "type": "string", "maxLength": 40, "pattern": "^MVWC-[0-9]{8}-[A-Z0-9]{5}$" },
+        "idempotencyKey": { "type": "string", "maxLength": 120, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "paymentMethod": { "type": "string", "enum": ["bank_transfer"] },
+        "amount": { "type": "number" },
+        "currency": { "type": "string", "enum": ["NGN"] },
+        "senderName": { "type": "string", "maxLength": 120 },
+        "transferNote": { "type": "string", "maxLength": 400 },
+        "evidenceUrl": { "type": "string", "maxLength": 500, "pattern": "^/uploads/evidence/[a-zA-Z0-9._\\-]{8,120}\\.(jpg|jpeg|png|webp)$" },
+        "deviceInfo": { "type": "object" },
+        "status": {
+          "type": "string",
+          "enum": [
+            "payment_evidence_submitted", "payment_under_review",
+            "payment_confirmed", "payment_rejected", "refund_pending", "refunded"
+          ]
+        },
+        "adminNotes": { "type": "string", "maxLength": 1000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "orderReference", "idempotencyKey", "paymentMethod", "amount", "currency",
+        "senderName", "transferNote", "evidenceUrl", "status", "adminNotes",
+        "createdAt", "updatedAt"
+      ]
+    },
+    "OrderStatusHistory": {
+      "title": "OrderStatusHistory",
+      "description": "Immutable log of administrator order status updates.",
+      "type": "object",
+      "properties": {
+        "orderId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "fromStatus": { "type": "string", "maxLength": 40 },
+        "toStatus": { "type": "string", "enum": ["pending_review", "approved", "rejected", "processing", "dispatched", "delivered"] },
+        "note": { "type": "string", "maxLength": 600 },
+        "actorEmail": { "type": "string", "maxLength": 160 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["orderId", "fromStatus", "toStatus", "note", "actorEmail", "createdAt"]
+    },
+    "OrderStatusPublic": {
+      "title": "OrderStatusPublic",
+      "description": "Zero-PII order approval status record accessible only by exact orderReference for post-payment Step 2 WhatsApp verification.",
+      "type": "object",
+      "properties": {
+        "orderReference": { "type": "string", "maxLength": 40, "pattern": "^MVWC-[0-9]{8}-[A-Z0-9]{5}$" },
+        "status": { "type": "string", "enum": ["pending_review", "approved", "rejected", "processing", "dispatched", "delivered"] },
+        "paymentStatus": {
+          "type": "string",
+          "enum": [
+            "awaiting_payment", "payment_evidence_submitted", "payment_under_review",
+            "payment_confirmed", "payment_rejected", "refund_pending", "refunded",
+            "awaiting_payment_integration", "pending_verification"
+          ]
+        },
+        "total": { "type": "number" },
+        "currency": { "type": "string", "enum": ["NGN"] },
+        "evidenceUrl": { "type": "string", "maxLength": 500 },
+        "items": { "type": "array" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "orderReference", "status", "paymentStatus", "total", "currency",
+        "evidenceUrl", "items", "updatedAt"
+      ]
+    },
+    "FinanceEntry": {
+      "title": "FinanceEntry",
+      "description": "Administrator-only cash flow entry tracking money flowing in (manual/offline sales) and money going out (expenses, stock, delivery, refunds).",
+      "type": "object",
+      "properties": {
+        "type": { "type": "string", "enum": ["inflow", "outflow"] },
+        "category": { "type": "string", "maxLength": 60 },
+        "amount": { "type": "number" },
+        "currency": { "type": "string", "enum": ["NGN"] },
+        "description": { "type": "string", "maxLength": 240 },
+        "entryDate": { "type": "string", "maxLength": 10, "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+        "orderReference": { "type": "string", "maxLength": 40 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "type", "category", "amount", "currency", "description",
+        "entryDate", "orderReference", "createdAt", "updatedAt"
+      ]
+    },
+    "AnalyticsEvent": {
+      "title": "AnalyticsEvent",
+      "description": "Privacy-conscious anonymous visitor activity event.",
+      "type": "object",
+      "properties": {
+        "sessionId": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "eventType": { "type": "string", "enum": ["page_view", "product_view", "add_to_cart", "checkout_start", "order_submitted", "search"] },
+        "pagePath": { "type": "string", "maxLength": 160 },
+        "productId": { "type": "string", "maxLength": 128 },
+        "productName": { "type": "string", "maxLength": 140 },
+        "searchQuery": { "type": "string", "maxLength": 120 },
+        "deviceCategory": { "type": "string", "enum": ["Mobile", "Tablet", "Desktop"] },
+        "browserCategory": { "type": "string", "maxLength": 40 },
+        "osCategory": { "type": "string", "maxLength": 40 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "sessionId", "eventType", "pagePath", "productId", "productName",
+        "searchQuery", "deviceCategory", "browserCategory", "osCategory", "createdAt"
+      ]
+    },
+    "VisitorDevice": {
+      "title": "VisitorDevice",
+      "description": "Deduplicated unique visitor device record keyed by persistent deviceId so repeat visits never double-count the same device.",
+      "type": "object",
+      "properties": {
+        "deviceId": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "deviceCategory": { "type": "string", "enum": ["Mobile", "Tablet", "Desktop"] },
+        "deviceLabel": { "type": "string", "maxLength": 100 },
+        "browserCategory": { "type": "string", "maxLength": 40 },
+        "osCategory": { "type": "string", "maxLength": 40 },
+        "screenSize": { "type": "string", "maxLength": 32 },
+        "lastPage": { "type": "string", "maxLength": 160 },
+        "visitCount": { "type": "number" },
+        "firstSeenAt": { "type": "string", "format": "date-time" },
+        "lastSeenAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "deviceId", "deviceCategory", "deviceLabel", "browserCategory",
+        "osCategory", "screenSize", "lastPage", "visitCount", "firstSeenAt", "lastSeenAt"
+      ]
+    },
+    "WebsiteSettings": {
+      "title": "WebsiteSettings",
+      "description": "Configurable public content, contact details, Nigerian shipping options, NGN currency, and bank transfer configuration.",
+      "type": "object",
+      "properties": {
+        "businessName": { "type": "string", "maxLength": 120 },
+        "shortName": { "type": "string", "maxLength": 20 },
+        "tagline": { "type": "string", "maxLength": 140 },
+        "heroHeadline": { "type": "string", "maxLength": 120 },
+        "heroSubtitle": { "type": "string", "maxLength": 400 },
+        "promoBanner": { "type": "string", "maxLength": 220 },
+        "promoBannerEnabled": { "type": "boolean" },
+        "aboutHeading": { "type": "string", "maxLength": 140 },
+        "aboutBody": { "type": "string", "maxLength": 2000 },
+        "contactEmail": { "type": "string", "maxLength": 160 },
+        "contactPhone": { "type": "string", "maxLength": 40 },
+        "whatsappNumber": { "type": "string", "maxLength": 40 },
+        "showroomLocation": { "type": "string", "maxLength": 200 },
+        "businessHours": { "type": "string", "maxLength": 160 },
+        "defaultCurrency": { "type": "string", "enum": ["NGN"] },
+        "supportedCurrencies": { "type": "array" },
+        "deliveryInfo": { "type": "string", "maxLength": 800 },
+        "shippingOptions": { "type": "array" },
+        "privacyNotice": { "type": "string", "maxLength": 1500 },
+        "paymentNotice": { "type": "string", "maxLength": 500 },
+        "introAnimationEnabled": { "type": "boolean" },
+        "bankTransferEnabled": { "type": "boolean" },
+        "bankAccountNumber": { "type": "string", "maxLength": 30 },
+        "bankAccountName": { "type": "string", "maxLength": 120 },
+        "bankName": { "type": "string", "maxLength": 120 },
+        "bankNameVerified": { "type": "boolean" },
+        "paymentInstructions": { "type": "string", "maxLength": 800 },
+        "evidenceUploadEnabled": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "businessName", "shortName", "tagline", "heroHeadline", "heroSubtitle",
+        "promoBanner", "promoBannerEnabled", "aboutHeading", "aboutBody",
+        "contactEmail", "contactPhone", "whatsappNumber", "showroomLocation",
+        "businessHours", "defaultCurrency", "supportedCurrencies", "deliveryInfo",
+        "shippingOptions", "privacyNotice", "paymentNotice", "introAnimationEnabled", "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Authorised administrator records."
+    },
+    "/brands/{brandId}": {
+      "schema": { "$ref": "#/entities/Brand" },
+      "description": "40+ international watch brand catalogue categories."
+    },
+    "/categories/{categoryId}": {
+      "schema": { "$ref": "#/entities/Category" },
+      "description": "Curated timepiece collections."
+    },
+    "/products/{productId}": {
+      "schema": { "$ref": "#/entities/Product" },
+      "description": "Watch listings, showcase editions, and draft researched records."
+    },
+    "/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/Order" },
+      "description": "Guest customer orders with isolated PII."
+    },
+    "/orders/{orderId}/history/{historyId}": {
+      "schema": { "$ref": "#/entities/OrderStatusHistory" },
+      "description": "Immutable audit log of order status transitions."
+    },
+    "/payment_submissions/{submissionId}": {
+      "schema": { "$ref": "#/entities/PaymentSubmission" },
+      "description": "Customer-submitted Nigerian bank transfer evidence records isolated to admin read."
+    },
+    "/order_status/{orderRef}": {
+      "schema": { "$ref": "#/entities/OrderStatusPublic" },
+      "description": "Zero-PII order approval lookup document keyed by exact orderReference for Step 2 verification."
+    },
+    "/finance_entries/{entryId}": {
+      "schema": { "$ref": "#/entities/FinanceEntry" },
+      "description": "Admin-only cash flow ledger tracking inflows and outflows in Nigerian Naira."
+    },
+    "/analytics_events/{eventId}": {
+      "schema": { "$ref": "#/entities/AnalyticsEvent" },
+      "description": "Anonymous privacy-conscious visitor analytics events."
+    },
+    "/visitor_devices/{deviceId}": {
+      "schema": { "$ref": "#/entities/VisitorDevice" },
+      "description": "Deduplicated unique visitor devices readable only by administrator."
+    },
+    "/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/WebsiteSettings" },
+      "description": "Public website settings, Nigerian delivery options, and bank transfer configuration."
+    }
+  }
+}
