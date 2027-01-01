@@ -20,6 +20,7 @@ import {
   generateOrderReference,
   isValidNigerianPhone,
   NIGERIAN_STATES,
+  resolveReceiptImageUrl,
 } from '../lib/format';
 import {
   submitGuestOrder,
@@ -430,7 +431,7 @@ export function CheckoutView({
 
             <div className="border border-white/10 bg-[#050507] p-3 flex justify-center">
               <img
-                src={confirmed.evidenceUrl}
+                src={resolveReceiptImageUrl(confirmed.evidenceUrl)}
                 alt={`Payment receipt for ${confirmed.orderReference}`}
                 className="max-h-72 w-auto object-contain"
               />

@@ -30,6 +30,7 @@ import {
   orderStatusLabel,
   paymentStatusLabel,
   paymentStatusTone,
+  resolveReceiptImageUrl,
   safeUrl,
 } from '../../lib/format';
 import { parseReadableFirestoreError } from '../../lib/firebase';
@@ -254,6 +255,7 @@ export function AdminReceiptsTab({ orders, submissions, nowMs, onRefresh }: Admi
               transferNote,
               submittedAmount,
             } = entry;
+            const receiptImageUrl = resolveReceiptImageUrl(evidenceUrl);
             const pdf = isPdfUrl(evidenceUrl);
             const busy = busyOrderId === order.id;
             const cardFeedback = feedback?.orderId === order.id ? feedback : null;
@@ -302,7 +304,7 @@ export function AdminReceiptsTab({ orders, submissions, nowMs, onRefresh }: Admi
                               Legacy PDF Receipt
                             </p>
                             <a
-                              href={evidenceUrl}
+                              href={receiptImageUrl}
                               target="_blank"
                               rel="noopener noreferrer"
                               className="text-xs text-[#D4AF37] underline"
@@ -313,11 +315,11 @@ export function AdminReceiptsTab({ orders, submissions, nowMs, onRefresh }: Admi
                         ) : (
                           <button
                             type="button"
-                            onClick={() => setZoomImageUrl(evidenceUrl)}
+                            onClick={() => setZoomImageUrl(receiptImageUrl)}
                             className="group relative block w-full border border-white/15 bg-[#050507] overflow-hidden cursor-zoom-in"
                           >
                             <img
-                              src={evidenceUrl}
+                              src={receiptImageUrl}
                               alt={`Payment receipt for ${order.orderReference}`}
                               className="w-full max-h-[380px] object-contain mx-auto"
                             />
@@ -337,7 +339,7 @@ export function AdminReceiptsTab({ orders, submissions, nowMs, onRefresh }: Admi
                     {evidenceUrl && (
                       <div className="flex flex-wrap gap-3 text-xs pt-2 border-t border-white/8">
                         <a
-                          href={evidenceUrl}
+                          href={receiptImageUrl}
                           download={`${order.orderReference}-receipt`}
                           className="inline-flex items-center gap-1.5 text-[#D4AF37] hover:text-[#E8CF87]"
                         >
@@ -345,7 +347,7 @@ export function AdminReceiptsTab({ orders, submissions, nowMs, onRefresh }: Admi
                           Download Receipt
                         </a>
                         <a
-                          href={evidenceUrl}
+                          href={receiptImageUrl}
                           target="_blank"
                           rel="noopener noreferrer"
                           className="inline-flex items-center gap-1.5 text-[#ABA8A0] hover:text-[#F5F3EE]"

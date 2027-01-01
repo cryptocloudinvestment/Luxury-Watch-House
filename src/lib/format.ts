@@ -199,6 +199,24 @@ export function safeUrl(url: string): string {
   }
 }
 
+const DEFAULT_RECEIPT_STORAGE_ORIGIN =
+  'https://luxury-watch-house-production-9ccb6084.up.railway.app';
+
+export function resolveReceiptImageUrl(url: string, backendOrigin?: string): string {
+  const safe = safeUrl(url);
+  if (!safe.startsWith('/uploads/evidence/')) return safe;
+
+  const configuredOrigin =
+    backendOrigin?.trim() ||
+    import.meta.env.VITE_RECEIPT_STORAGE_ORIGIN?.trim() ||
+    DEFAULT_RECEIPT_STORAGE_ORIGIN;
+  const parsedOrigin = new URL(configuredOrigin);
+  if (parsedOrigin.protocol !== 'https:' && parsedOrigin.protocol !== 'http:') {
+    throw new Error('VITE_RECEIPT_STORAGE_ORIGIN must use HTTP or HTTPS.');
+  }
+  return new URL(safe, parsedOrigin.origin).toString();
+}
+
 export function slugify(input: string): string {
   return input
     .toLowerCase()

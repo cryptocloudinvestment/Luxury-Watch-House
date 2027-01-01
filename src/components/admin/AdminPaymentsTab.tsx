@@ -22,6 +22,7 @@ import {
   formatTimestamp,
   paymentStatusLabel,
   paymentStatusTone,
+  resolveReceiptImageUrl,
   safeUrl,
 } from '../../lib/format';
 import { parseReadableFirestoreError } from '../../lib/firebase';
@@ -360,7 +361,7 @@ export function AdminPaymentsTab({
                   );
                 }
                 return subs.map((s) => {
-                  const link = safeUrl(s.evidenceUrl);
+                  const link = resolveReceiptImageUrl(s.evidenceUrl);
                   const pdf = isPdfUrl(link);
                   return (
                     <div key={s.id} className="p-4 border border-white/10 bg-[#0D0E12] text-xs space-y-3">

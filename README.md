@@ -26,3 +26,7 @@ backend runtime environment. Configure it as a server-side secret in the hosting
 add it to frontend `VITE_*` variables or commit it to source control. If the frontend is hosted
 separately from the Express backend, configure the frontend host to rewrite `/api/*` requests to
 that backend so the relative API calls stay on the correct service.
+
+The owner dashboard may run on a separate local/AI Studio origin. Set
+`VITE_RECEIPT_STORAGE_ORIGIN` to the public Express backend origin so stored relative receipt
+paths load from the server that holds the uploaded files.

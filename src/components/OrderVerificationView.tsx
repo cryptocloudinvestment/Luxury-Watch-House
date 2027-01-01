@@ -25,6 +25,7 @@ import {
   formatTimestamp,
   orderStatusLabel,
   paymentStatusLabel,
+  resolveReceiptImageUrl,
   safeUrl,
 } from '../lib/format';
 import {
@@ -358,8 +359,8 @@ export function OrderVerificationView({
 
   const isApproved = activeEntry?.bucket === 'paid';
   const isRejected = activeEntry?.bucket === 'attention';
-  const evidenceUrl = safeUrl(
-    statusRecord?.evidenceUrl || activeEntry?.cached?.evidenceUrl || '',
+  const evidenceUrl = resolveReceiptImageUrl(
+    safeUrl(statusRecord?.evidenceUrl || activeEntry?.cached?.evidenceUrl || ''),
   );
   const receiptIsPdf = isPdfUrl(evidenceUrl);
 
