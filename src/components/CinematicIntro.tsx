@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
 import { ArrowRight, ChevronUp } from 'lucide-react';
 import { MVWC_MEDIA } from '../lib/catalogData';
@@ -7,11 +7,15 @@ import { VoiceGreetingToggle } from './VoiceGreetingToggle';
 
 interface CinematicIntroProps {
   onComplete: () => void;
+  onWelcome: () => void;
   onEnter: () => void;
   voiceEnabled: boolean;
   voiceSupported: boolean;
   voiceSpeaking: boolean;
+  welcomeFinished: boolean;
+  welcomeAutoplayBlocked: boolean;
   onToggleVoice: () => void;
+  onEnableWelcomeVoice: () => void;
   enabled?: boolean;
 }
 
@@ -37,7 +41,10 @@ interface WelcomeIntroProps {
   voiceEnabled: boolean;
   voiceSupported: boolean;
   voiceSpeaking: boolean;
+  welcomeFinished: boolean;
+  welcomeAutoplayBlocked: boolean;
   onToggleVoice: () => void;
+  onEnableWelcomeVoice: () => void;
 }
 
 function IPhoneWelcomeIntro({
@@ -46,7 +53,10 @@ function IPhoneWelcomeIntro({
   voiceEnabled,
   voiceSupported,
   voiceSpeaking,
+  welcomeFinished,
+  welcomeAutoplayBlocked,
   onToggleVoice,
+  onEnableWelcomeVoice,
 }: WelcomeIntroProps) {
   const prefersReducedMotion = useReducedMotion();
   const [stage, setStage] = useState<0 | 1 | 2 | 3 | 4>(() =>
@@ -93,9 +103,9 @@ function IPhoneWelcomeIntro({
     };
   }, []);
 
-  const handleEnterBoutique = () => {
+  const transitionToBoutique = useCallback((stopVoice: boolean) => {
     if (entering) return;
-    onEnter();
+    if (stopVoice) onEnter();
     setEntering(true);
     if (prefersReducedMotion) {
       setDismissed(true);
@@ -106,7 +116,13 @@ function IPhoneWelcomeIntro({
     const tFade = window.setTimeout(() => setDismissed(true), 620);
     const tDone = window.setTimeout(() => onComplete(), 1050);
     exitTimersRef.current.push(tFade, tDone);
-  };
+  }, [entering, onComplete, onEnter, prefersReducedMotion]);
+
+  const handleEnterBoutique = () => transitionToBoutique(true);
+
+  useEffect(() => {
+    if (welcomeFinished) transitionToBoutique(false);
+  }, [transitionToBoutique, welcomeFinished]);
 
   return (
     <AnimatePresence>
@@ -317,6 +333,15 @@ function IPhoneWelcomeIntro({
               <span>Enter Boutique</span>
               <ArrowRight className="w-4 h-4 stroke-[2]" />
             </motion.button>
+            {welcomeAutoplayBlocked && (
+              <button
+                type="button"
+                onClick={onEnableWelcomeVoice}
+                className="text-[10px] tracking-[0.16em] text-[#E8CF87] uppercase underline underline-offset-4 cursor-pointer"
+              >
+                Enable Welcome Voice
+              </button>
+            )}
             <span className="inline-flex items-center gap-1 text-[10px] tracking-[0.2em] text-[#9C9A93] uppercase">
               <ChevronUp className="w-3.5 h-3.5" />
               Tap to reveal collection
@@ -330,14 +355,22 @@ function IPhoneWelcomeIntro({
 
 export function CinematicIntro({
   onComplete,
+  onWelcome,
   onEnter,
   voiceEnabled,
   voiceSupported,
   voiceSpeaking,
+  welcomeFinished,
+  welcomeAutoplayBlocked,
   onToggleVoice,
+  onEnableWelcomeVoice,
   enabled = true,
 }: CinematicIntroProps) {
   const isIOS = useMemo(() => isAppleMobileDevice(), []);
+
+  useEffect(() => {
+    if (enabled) onWelcome();
+  }, [enabled, onWelcome]);
 
   if (!enabled) return null;
 
@@ -351,7 +384,10 @@ export function CinematicIntro({
         voiceEnabled={voiceEnabled}
         voiceSupported={voiceSupported}
         voiceSpeaking={voiceSpeaking}
+        welcomeFinished={welcomeFinished}
+        welcomeAutoplayBlocked={welcomeAutoplayBlocked}
         onToggleVoice={onToggleVoice}
+        onEnableWelcomeVoice={onEnableWelcomeVoice}
       />
     );
   }
@@ -363,7 +399,10 @@ export function CinematicIntro({
       voiceEnabled={voiceEnabled}
       voiceSupported={voiceSupported}
       voiceSpeaking={voiceSpeaking}
+      welcomeFinished={welcomeFinished}
+      welcomeAutoplayBlocked={welcomeAutoplayBlocked}
       onToggleVoice={onToggleVoice}
+      onEnableWelcomeVoice={onEnableWelcomeVoice}
     />
   );
 }
@@ -374,11 +413,13 @@ function ClassicAndroidWelcomeIntro({
   voiceEnabled,
   voiceSupported,
   voiceSpeaking,
+  welcomeFinished,
+  welcomeAutoplayBlocked,
   onToggleVoice,
+  onEnableWelcomeVoice,
 }: WelcomeIntroProps) {
   const prefersReducedMotion = useReducedMotion();
-  // Stage 0 -> 1 -> 2 -> 3 reveals the full welcome screen and WAITS for user approval.
-  // Stage 4 opens the velvet curtains only AFTER the user taps "Enter Boutique".
+  // Stage 0 -> 1 -> 2 -> 3 reveals the welcome; stage 4 opens the curtains on completion or skip.
   const [stage, setStage] = useState<0 | 1 | 2 | 3 | 4>(() =>
     prefersReducedMotion ? 3 : 0,
   );
@@ -420,9 +461,9 @@ function ClassicAndroidWelcomeIntro({
     };
   }, []);
 
-  const handleEnterBoutique = () => {
+  const transitionToBoutique = useCallback((stopVoice: boolean) => {
     if (entering) return;
-    onEnter();
+    if (stopVoice) onEnter();
     setEntering(true);
 
     if (prefersReducedMotion) {
@@ -439,7 +480,13 @@ function ClassicAndroidWelcomeIntro({
       onComplete();
     }, 1150);
     exitTimersRef.current.push(tFade, tDone);
-  };
+  }, [entering, onComplete, onEnter, prefersReducedMotion]);
+
+  const handleEnterBoutique = () => transitionToBoutique(true);
+
+  useEffect(() => {
+    if (welcomeFinished) transitionToBoutique(false);
+  }, [transitionToBoutique, welcomeFinished]);
 
   return (
     <AnimatePresence>
@@ -461,7 +508,7 @@ function ClassicAndroidWelcomeIntro({
             onToggle={onToggleVoice}
             className="absolute top-4 right-4 sm:top-6 sm:right-6 z-30 inline-flex w-10 h-10 rounded-full border border-[#D4AF37]/45 bg-black/55 backdrop-blur-md"
           />
-          {/* Obsidian velvet split salon curtains — only part when user clicks Enter Boutique */}
+          {/* Obsidian velvet split salon curtains */}
           <motion.div
             aria-hidden="true"
             initial={{ x: '0%' }}
@@ -477,7 +524,7 @@ function ClassicAndroidWelcomeIntro({
             className="absolute inset-y-0 right-0 w-1/2 bg-[#050507] border-l border-[#D4AF37]/15"
           />
 
-          {/* Center Welcome Composition stays visible until the user approves */}
+          {/* Center Welcome Composition */}
           <motion.div
             animate={{
               opacity: stage >= 4 ? 0 : 1,
@@ -661,7 +708,7 @@ function ClassicAndroidWelcomeIntro({
                 Nigeria · Lagos · Abuja · Port Harcourt · Nationwide
               </motion.p>
 
-              {/* Prominent approval CTA — waits until the welcome message finishes, never auto-enters */}
+              {/* Enter Boutique remains available to skip the narration */}
               <motion.div
                 initial={{ opacity: 0, y: 14 }}
                 animate={{
@@ -681,6 +728,15 @@ function ClassicAndroidWelcomeIntro({
                   <span>Enter Boutique</span>
                   <ArrowRight className="w-4 h-4 stroke-[2]" />
                 </motion.button>
+                {welcomeAutoplayBlocked && (
+                  <button
+                    type="button"
+                    onClick={onEnableWelcomeVoice}
+                    className="text-[10px] tracking-[0.16em] text-[#E8CF87] uppercase underline underline-offset-4 cursor-pointer"
+                  >
+                    Enable Welcome Voice
+                  </button>
+                )}
                 <p className="text-[10px] tracking-[0.2em] text-[#8E8C85] uppercase">
                   Tap above when you&apos;re ready to continue
                 </p>

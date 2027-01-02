@@ -51,6 +51,11 @@ import { AppInstallPrompt, InstallAppButton } from './components/AppInstallPromp
 import { usePWAInstall } from './hooks/usePWAInstall';
 import { useTheme } from './hooks/useTheme';
 import { useVoiceGreetings } from './hooks/useVoiceGreetings';
+import {
+  hasCompletedWelcomeIntro,
+  hasHeardVoiceGreeting,
+  markWelcomeIntroCompleted,
+} from './lib/voiceGreetings';
 
 type ViewMode =
   | 'hero'
@@ -111,7 +116,7 @@ export function App() {
   const [showIntro, setShowIntro] = useState<boolean>(() => {
     if (showAdminOnThisDevice && isInitialAdminPath()) return false;
     if (getInitialBrandSlug()) return false;
-    return true;
+    return !hasHeardVoiceGreeting('welcome') && !hasCompletedWelcomeIntro();
   });
 
   const [settings, setSettings] = useState<WebsiteSettings>(DEFAULT_SETTINGS);
@@ -213,6 +218,7 @@ export function App() {
   };
 
   const handleIntroComplete = useCallback(() => {
+    markWelcomeIntroCompleted();
     setShowIntro(false);
     if (!pwa.isInstalled) {
       let alreadyShown = false;
@@ -389,11 +395,15 @@ export function App() {
           <CinematicIntro
             enabled={settings.introAnimationEnabled}
             onComplete={handleIntroComplete}
-            onEnter={voiceGreetings.speakWelcome}
+            onWelcome={voiceGreetings.speakWelcome}
+            onEnter={voiceGreetings.dismissWelcome}
             voiceEnabled={voiceGreetings.enabled}
             voiceSupported={voiceGreetings.supported}
             voiceSpeaking={voiceGreetings.speaking}
+            welcomeFinished={voiceGreetings.welcomeFinished}
+            welcomeAutoplayBlocked={voiceGreetings.welcomeAutoplayBlocked}
             onToggleVoice={voiceGreetings.toggle}
+            onEnableWelcomeVoice={voiceGreetings.enableWelcomeVoice}
           />
         )}
 
@@ -410,7 +420,9 @@ export function App() {
           voiceEnabled={voiceGreetings.enabled}
           voiceSupported={voiceGreetings.supported}
           voiceSpeaking={voiceGreetings.speaking}
+          voiceReplayAvailable={voiceGreetings.replayAvailable}
           onToggleVoice={voiceGreetings.toggle}
+          onReplayVoice={voiceGreetings.replayLast}
           installAction={
             <InstallAppButton
               pwa={pwa}
@@ -442,7 +454,7 @@ export function App() {
               settings={settings}
               onEnterStore={() => {
                 voiceGreetings.speakShop();
-                navigate('home');
+                navigate('shop');
               }}
               onEnterLiveStore={() => navigate('home', 'ready-stock')}
             />

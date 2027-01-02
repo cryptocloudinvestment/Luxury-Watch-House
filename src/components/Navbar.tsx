@@ -4,7 +4,7 @@ import { Menu, Moon, Search, ShoppingBag, Sun, X } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { MVWC_MEDIA } from '../lib/catalogData';
 import type { ThemeMode } from '../hooks/useTheme';
-import { VoiceGreetingToggle } from './VoiceGreetingToggle';
+import { VoiceGreetingToggle, VoiceReplayButton } from './VoiceGreetingToggle';
 
 interface NavbarProps {
   activeView: 'hero' | 'home' | 'shop' | 'brands' | 'brand' | 'about' | 'contact' | 'product' | 'style_family' | 'checkout' | 'track_order' | 'admin';
@@ -20,7 +20,9 @@ interface NavbarProps {
   voiceEnabled: boolean;
   voiceSupported: boolean;
   voiceSpeaking: boolean;
+  voiceReplayAvailable: boolean;
   onToggleVoice: () => void;
+  onReplayVoice: () => void;
 }
 
 export function Navbar({
@@ -37,7 +39,9 @@ export function Navbar({
   voiceEnabled,
   voiceSupported,
   voiceSpeaking,
+  voiceReplayAvailable,
   onToggleVoice,
+  onReplayVoice,
 }: NavbarProps) {
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -154,13 +158,22 @@ export function Navbar({
             </button>
           )}
 
-          <VoiceGreetingToggle
-            enabled={voiceEnabled}
-            supported={voiceSupported}
-            speaking={voiceSpeaking}
-            onToggle={onToggleVoice}
-            className="hidden sm:inline-flex w-10 h-10"
-          />
+          <div className="hidden sm:flex items-center gap-1">
+            <VoiceGreetingToggle
+              enabled={voiceEnabled}
+              supported={voiceSupported}
+              speaking={voiceSpeaking}
+              onToggle={onToggleVoice}
+              className="inline-flex w-10 h-10"
+            />
+            <VoiceReplayButton
+              enabled={voiceEnabled}
+              supported={voiceSupported}
+              available={voiceReplayAvailable}
+              onReplay={onReplayVoice}
+              className="w-10 h-10"
+            />
+          </div>
 
           <button
             type="button"
@@ -227,14 +240,23 @@ export function Navbar({
                 {theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
               </button>
             )}
-            <VoiceGreetingToggle
-              enabled={voiceEnabled}
-              supported={voiceSupported}
-              speaking={voiceSpeaking}
-              onToggle={onToggleVoice}
-              showLabel
-              className="mb-3 inline-flex w-full h-10 px-3 border border-[#D4AF37]/35 justify-between text-xs tracking-[0.12em] uppercase text-[#E8CF87] hover:bg-[#D4AF37]/10"
-            />
+            <div className="mb-3 flex items-center gap-2">
+              <VoiceGreetingToggle
+                enabled={voiceEnabled}
+                supported={voiceSupported}
+                speaking={voiceSpeaking}
+                onToggle={onToggleVoice}
+                showLabel
+                className="inline-flex flex-1 h-10 px-3 border border-[#D4AF37]/35 justify-between text-xs tracking-[0.12em] uppercase text-[#E8CF87] hover:bg-[#D4AF37]/10"
+              />
+              <VoiceReplayButton
+                enabled={voiceEnabled}
+                supported={voiceSupported}
+                available={voiceReplayAvailable}
+                onReplay={onReplayVoice}
+                className="w-10 h-10 border border-[#D4AF37]/35 text-[#E8CF87] hover:bg-[#D4AF37]/10"
+              />
+            </div>
             <div className="flex flex-col divide-y divide-white/8">
               {navItems.map((item) => (
                 <button
