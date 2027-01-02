@@ -3,9 +3,15 @@ import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
 import { ArrowRight, ChevronUp } from 'lucide-react';
 import { MVWC_MEDIA } from '../lib/catalogData';
 import { formatLiveClockLagos } from '../lib/format';
+import { VoiceGreetingToggle } from './VoiceGreetingToggle';
 
 interface CinematicIntroProps {
   onComplete: () => void;
+  onEnter: () => void;
+  voiceEnabled: boolean;
+  voiceSupported: boolean;
+  voiceSpeaking: boolean;
+  onToggleVoice: () => void;
   enabled?: boolean;
 }
 
@@ -25,7 +31,23 @@ function isAppleMobileDevice(): boolean {
   return false;
 }
 
-function IPhoneWelcomeIntro({ onComplete }: { onComplete: () => void }) {
+interface WelcomeIntroProps {
+  onComplete: () => void;
+  onEnter: () => void;
+  voiceEnabled: boolean;
+  voiceSupported: boolean;
+  voiceSpeaking: boolean;
+  onToggleVoice: () => void;
+}
+
+function IPhoneWelcomeIntro({
+  onComplete,
+  onEnter,
+  voiceEnabled,
+  voiceSupported,
+  voiceSpeaking,
+  onToggleVoice,
+}: WelcomeIntroProps) {
   const prefersReducedMotion = useReducedMotion();
   const [stage, setStage] = useState<0 | 1 | 2 | 3 | 4>(() =>
     prefersReducedMotion ? 3 : 0,
@@ -73,6 +95,7 @@ function IPhoneWelcomeIntro({ onComplete }: { onComplete: () => void }) {
 
   const handleEnterBoutique = () => {
     if (entering) return;
+    onEnter();
     setEntering(true);
     if (prefersReducedMotion) {
       setDismissed(true);
@@ -103,6 +126,13 @@ function IPhoneWelcomeIntro({ onComplete }: { onComplete: () => void }) {
           aria-modal="true"
           aria-label="Welcome to LUXURY WATCH HOUSE"
         >
+          <VoiceGreetingToggle
+            enabled={voiceEnabled}
+            supported={voiceSupported}
+            speaking={voiceSpeaking}
+            onToggle={onToggleVoice}
+            className="absolute top-4 right-4 sm:top-6 sm:right-6 z-30 inline-flex w-10 h-10 rounded-full border border-[#D4AF37]/45 bg-black/55 backdrop-blur-md"
+          />
           {/* Liquid titanium & sapphire ambient aurora orbs */}
           <motion.div
             aria-hidden="true"
@@ -298,7 +328,15 @@ function IPhoneWelcomeIntro({ onComplete }: { onComplete: () => void }) {
   );
 }
 
-export function CinematicIntro({ onComplete, enabled = true }: CinematicIntroProps) {
+export function CinematicIntro({
+  onComplete,
+  onEnter,
+  voiceEnabled,
+  voiceSupported,
+  voiceSpeaking,
+  onToggleVoice,
+  enabled = true,
+}: CinematicIntroProps) {
   const isIOS = useMemo(() => isAppleMobileDevice(), []);
 
   if (!enabled) return null;
@@ -306,13 +344,38 @@ export function CinematicIntro({ onComplete, enabled = true }: CinematicIntroPro
   // Exclusive Sapphire Glass reveal for iPhone / iPad;
   // Android & Desktop retain the exact classic velvet curtain welcome animation.
   if (isIOS) {
-    return <IPhoneWelcomeIntro onComplete={onComplete} />;
+    return (
+      <IPhoneWelcomeIntro
+        onComplete={onComplete}
+        onEnter={onEnter}
+        voiceEnabled={voiceEnabled}
+        voiceSupported={voiceSupported}
+        voiceSpeaking={voiceSpeaking}
+        onToggleVoice={onToggleVoice}
+      />
+    );
   }
 
-  return <ClassicAndroidWelcomeIntro onComplete={onComplete} />;
+  return (
+    <ClassicAndroidWelcomeIntro
+      onComplete={onComplete}
+      onEnter={onEnter}
+      voiceEnabled={voiceEnabled}
+      voiceSupported={voiceSupported}
+      voiceSpeaking={voiceSpeaking}
+      onToggleVoice={onToggleVoice}
+    />
+  );
 }
 
-function ClassicAndroidWelcomeIntro({ onComplete }: { onComplete: () => void }) {
+function ClassicAndroidWelcomeIntro({
+  onComplete,
+  onEnter,
+  voiceEnabled,
+  voiceSupported,
+  voiceSpeaking,
+  onToggleVoice,
+}: WelcomeIntroProps) {
   const prefersReducedMotion = useReducedMotion();
   // Stage 0 -> 1 -> 2 -> 3 reveals the full welcome screen and WAITS for user approval.
   // Stage 4 opens the velvet curtains only AFTER the user taps "Enter Boutique".
@@ -359,6 +422,7 @@ function ClassicAndroidWelcomeIntro({ onComplete }: { onComplete: () => void }) 
 
   const handleEnterBoutique = () => {
     if (entering) return;
+    onEnter();
     setEntering(true);
 
     if (prefersReducedMotion) {
@@ -390,6 +454,13 @@ function ClassicAndroidWelcomeIntro({ onComplete }: { onComplete: () => void }) 
           aria-modal="true"
           aria-label="Welcome to LUXURY WATCH HOUSE"
         >
+          <VoiceGreetingToggle
+            enabled={voiceEnabled}
+            supported={voiceSupported}
+            speaking={voiceSpeaking}
+            onToggle={onToggleVoice}
+            className="absolute top-4 right-4 sm:top-6 sm:right-6 z-30 inline-flex w-10 h-10 rounded-full border border-[#D4AF37]/45 bg-black/55 backdrop-blur-md"
+          />
           {/* Obsidian velvet split salon curtains — only part when user clicks Enter Boutique */}
           <motion.div
             aria-hidden="true"

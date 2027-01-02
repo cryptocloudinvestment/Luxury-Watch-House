@@ -50,6 +50,7 @@ import { AdminDashboard } from './components/AdminDashboard';
 import { AppInstallPrompt, InstallAppButton } from './components/AppInstallPrompt';
 import { usePWAInstall } from './hooks/usePWAInstall';
 import { useTheme } from './hooks/useTheme';
+import { useVoiceGreetings } from './hooks/useVoiceGreetings';
 
 type ViewMode =
   | 'hero'
@@ -120,6 +121,7 @@ export function App() {
 
   const pwa = usePWAInstall();
   const { theme, toggleTheme } = useTheme();
+  const voiceGreetings = useVoiceGreetings();
   const [showInstallPopup, setShowInstallPopup] = useState(false);
 
   const [shopBrandId, setShopBrandId] = useState('');
@@ -387,6 +389,11 @@ export function App() {
           <CinematicIntro
             enabled={settings.introAnimationEnabled}
             onComplete={handleIntroComplete}
+            onEnter={voiceGreetings.speakWelcome}
+            voiceEnabled={voiceGreetings.enabled}
+            voiceSupported={voiceGreetings.supported}
+            voiceSpeaking={voiceGreetings.speaking}
+            onToggleVoice={voiceGreetings.toggle}
           />
         )}
 
@@ -400,6 +407,10 @@ export function App() {
           shortName={settings.shortName}
           theme={theme}
           onToggleTheme={toggleTheme}
+          voiceEnabled={voiceGreetings.enabled}
+          voiceSupported={voiceGreetings.supported}
+          voiceSpeaking={voiceGreetings.speaking}
+          onToggleVoice={voiceGreetings.toggle}
           installAction={
             <InstallAppButton
               pwa={pwa}
@@ -429,7 +440,10 @@ export function App() {
           {view === 'hero' && (
             <HeroLandingView
               settings={settings}
-              onEnterStore={() => navigate('home')}
+              onEnterStore={() => {
+                voiceGreetings.speakShop();
+                navigate('home');
+              }}
               onEnterLiveStore={() => navigate('home', 'ready-stock')}
             />
           )}

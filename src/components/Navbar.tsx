@@ -4,6 +4,7 @@ import { Menu, Moon, Search, ShoppingBag, Sun, X } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { MVWC_MEDIA } from '../lib/catalogData';
 import type { ThemeMode } from '../hooks/useTheme';
+import { VoiceGreetingToggle } from './VoiceGreetingToggle';
 
 interface NavbarProps {
   activeView: 'hero' | 'home' | 'shop' | 'brands' | 'brand' | 'about' | 'contact' | 'product' | 'style_family' | 'checkout' | 'track_order' | 'admin';
@@ -16,6 +17,10 @@ interface NavbarProps {
   installAction?: ReactNode;
   theme?: ThemeMode;
   onToggleTheme?: () => void;
+  voiceEnabled: boolean;
+  voiceSupported: boolean;
+  voiceSpeaking: boolean;
+  onToggleVoice: () => void;
 }
 
 export function Navbar({
@@ -29,6 +34,10 @@ export function Navbar({
   installAction,
   theme = 'dark',
   onToggleTheme,
+  voiceEnabled,
+  voiceSupported,
+  voiceSpeaking,
+  onToggleVoice,
 }: NavbarProps) {
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -145,6 +154,14 @@ export function Navbar({
             </button>
           )}
 
+          <VoiceGreetingToggle
+            enabled={voiceEnabled}
+            supported={voiceSupported}
+            speaking={voiceSpeaking}
+            onToggle={onToggleVoice}
+            className="hidden sm:inline-flex w-10 h-10"
+          />
+
           <button
             type="button"
             onClick={onOpenSearch}
@@ -210,6 +227,14 @@ export function Navbar({
                 {theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
               </button>
             )}
+            <VoiceGreetingToggle
+              enabled={voiceEnabled}
+              supported={voiceSupported}
+              speaking={voiceSpeaking}
+              onToggle={onToggleVoice}
+              showLabel
+              className="mb-3 inline-flex w-full h-10 px-3 border border-[#D4AF37]/35 justify-between text-xs tracking-[0.12em] uppercase text-[#E8CF87] hover:bg-[#D4AF37]/10"
+            />
             <div className="flex flex-col divide-y divide-white/8">
               {navItems.map((item) => (
                 <button
